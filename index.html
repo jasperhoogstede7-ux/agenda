@@ -63,7 +63,7 @@ h1{font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:
 .empty{color:var(--mut);margin:4px 0 8px}
 /* forms */
 input[type=text],input[type=date],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
-textarea{min-height:100px;resize:vertical}
+textarea{min-height:100px;resize:none;overflow:hidden;line-height:1.45}
 input:focus-visible,button:focus-visible,textarea:focus-visible,[role=button]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .fr{display:grid;grid-template-columns:minmax(0,1fr) 10.5em;gap:8px}
 .chkl{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin:10px 0 0;min-height:32px}
@@ -329,7 +329,22 @@ function descPart(x){
   return '<div class="dp"><p class="dtext">'+esc(x.beschrijving)+'</p><div class="btns"><button type="button" data-act="desc-edit" data-id="'+id+'">Beschrijving wijzigen</button><button type="button" class="ghost" data-act="close">Sluiten</button>'+extra+'</div></div>';
 }
 const bezig=()=>!!editId||!!document.querySelector(".dform");
-function focusTa(){const ta=openId&&$("ta-"+openId);if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}
+function groei(ta){ta.style.height="auto";ta.style.height=(ta.scrollHeight+4)+"px"}
+function toonKaart(){
+  const cb=openId&&document.querySelector('.cb[data-id="'+CSS.escape(openId)+'"]');
+  const li=cb&&cb.closest("li");if(!li)return;
+  const r=li.getBoundingClientRect(),vh=window.innerHeight;
+  if(r.bottom>vh-16||r.top<0){
+    const top=r.height>vh-32?r.top+window.scrollY-16:r.bottom+window.scrollY-vh+16;
+    window.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  }
+}
+function focusTa(){
+  const ta=openId&&$("ta-"+openId);
+  if(ta){groei(ta);ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length)}
+  setTimeout(toonKaart,30);
+}
+document.addEventListener("input",e=>{if(e.target.matches&&e.target.matches(".dform textarea"))groei(e.target)});
 
 const col=k=>k==="t"?"taken":"datums";
 const list=k=>k==="t"?taken:datums;
