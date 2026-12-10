@@ -28,6 +28,8 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 [hidden]{display:none!important}
+html{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0;background:transparent}
 .band{padding-top:max(clamp(20px,3vw,40px),calc(env(safe-area-inset-top,0px) + 12px));padding-bottom:max(clamp(20px,3vw,40px),env(safe-area-inset-bottom,0px));padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
 header.wrap{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:clamp(14px,2.5vw,28px)}
