@@ -657,6 +657,7 @@ async function start(){
   if(!meta){stage="new1";pin="";first="";lockText();dots()}
   else tryUnlock();
 }
+try{navigator.serviceWorker&&navigator.serviceWorker.register("sw.js")}catch(e){}
 start();
 setInterval(()=>{if(!bezig())render()},60000);
 }
