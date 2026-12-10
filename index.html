@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agenda</title>
+<meta name="theme-color" content="#ffe9a8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a cheerful personal tool, used daily on the phone
+   IDEA a tear-off desk calendar on a yellow desk, with task cards pinned beside it
+   PICTURE the calendar pages themselves: month strip, big day number, title underneath
+   COLOUR desk yellow #ffe9a8, white pages, ink #1f1a10, strip red #e5372a, second-brain blue #2f5bea
+   TYPE Outfit 800 for titles and day numbers, Outfit 400/500 for text
+   LAYOUT laptop: data left, tasks right; phone: header, sideways calendar row, task cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffe9a8,#17130a);--ink:light-dark(#1f1a10,#f6edd5);--mut:light-dark(#6d5a26,#c4b385);--card:light-dark(#ffffff,#2a2313);--sh:light-dark(#e4c86b,#0a0803);--line:light-dark(#e9d38a,#4d4124);--soft:light-dark(#fff4d0,#3a3018);--red:#e5372a;--blue:#2f5bea;--dark:light-dark(#1f1a10,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+[hidden]{display:none!important}
+.band{padding-top:max(clamp(20px,3vw,40px),calc(env(safe-area-inset-top,0px) + 12px));padding-bottom:max(clamp(20px,3vw,40px),env(safe-area-inset-bottom,0px));padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.wrap{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:clamp(14px,2.5vw,28px)}
+h1{font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+#today{color:var(--mut);font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 12px;min-height:44px}
+.hd h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
+.cnt{margin-left:auto;font-size:14px;color:var(--mut);white-space:nowrap}
+.swl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);cursor:pointer;min-height:44px}
+.sw{appearance:none;-webkit-appearance:none;width:46px;height:28px;flex:none;border-radius:14px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.sw::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw:checked{background:var(--blue)}
+.sw:checked::before{transform:translateX(18px)}
+/* calendar pages */
+.cal{display:flex;flex-wrap:wrap;align-items:flex-start;gap:18px 14px;padding:6px 2px 8px}
+.blk{width:116px;flex:none;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:0;border-radius:12px}
+.pg{display:block;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 3px 0 var(--sh),0 6px 14px rgba(80,60,0,.14);text-align:center;position:relative;transition:transform .15s}
+.pg::before{content:"";position:absolute;top:0;left:24px;right:24px;height:6px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 4px,transparent 4px 10px);z-index:1}
+.pg i{display:block;background:var(--red);color:#fff;font-style:normal;font-weight:700;font-size:13px;padding:6px 0 4px;letter-spacing:.04em}
+.pg b{display:block;font-size:44px;line-height:1.05;padding:6px 0 0;font-weight:800;letter-spacing:-.02em}
+.pg em{display:block;font-style:normal;font-size:12px;color:var(--mut);padding-bottom:8px}
+.blk.vault .pg i{background:var(--blue)}
+.blk.now .pg i{background:var(--dark)}
+.blk.sel .pg{outline:3px solid var(--ink);outline-offset:2px}
+.blk:hover .pg{transform:translateY(-2px)}
+.bt{display:block;margin:9px 2px 0;font-size:14px;line-height:1.25;font-weight:700;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bs{display:block;font-size:13px;color:var(--mut);margin:2px 2px 0}
+.bs.hot{color:var(--ink);font-weight:700}
+.panel{background:var(--card);border-radius:16px;padding:16px;margin:14px 0 4px;box-shadow:0 3px 0 var(--sh)}
+.panel h3{margin:0 0 2px;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.panel p{margin:0;color:var(--mut);font-size:14px}
+.empty{color:var(--mut);margin:4px 0 8px}
+/* forms */
+input[type=text],input[type=date],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+textarea{min-height:100px;resize:vertical}
+input:focus-visible,button:focus-visible,textarea:focus-visible,[role=button]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 10.5em;gap:8px}
+.chkl{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin:10px 0 0;min-height:32px}
+.chkl input{width:20px;height:20px;accent-color:var(--blue)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer;background:var(--ink);color:var(--bg)}
+button.ghost{background:transparent;color:var(--mut);padding:0 12px;font-weight:500}
+button.ghost:hover{background:var(--soft);color:var(--ink)}
+button.ghost.red{color:var(--red)}
+/* task cards */
+.addt{border:2.5px dashed var(--sh);border-radius:16px;padding:6px 8px;margin-bottom:12px;background:transparent}
+.addt .addin{border:0;background:transparent;font-weight:500;padding:8px 8px}
+.addt .addin::placeholder{color:var(--mut);opacity:1}
+.addt .more{display:none;padding:4px 8px 8px}
+.addt:focus-within .more,.addt.has .more{display:block}
+.more .fr{grid-template-columns:minmax(0,1fr) auto}
+.more small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cd{background:var(--card);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;box-shadow:0 2px 0 var(--sh)}
+.bx{width:26px;height:26px;border:2.5px solid var(--ink);border-radius:8px;background:transparent;padding:0;min-height:0;display:grid;place-items:center;position:relative}
+.bx::after{content:"";position:absolute;inset:-9px}
+.bx.on{background:var(--ink)}
+.bx.on::before{content:"";width:12px;height:7px;border:3px solid var(--card);border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+.cb{cursor:pointer;padding:2px 0}
+.cb .t{font-size:16px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.cb .m{font-size:13px;color:var(--mut);margin-top:1px}
+.cb .m .late{color:var(--red);font-weight:700}
+.pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--bg);white-space:nowrap}
+.pill.r{background:var(--red);color:#fff}
+.pill.k{background:var(--ink);color:var(--bg)}
+.cd.done .t{color:var(--mut);text-decoration:line-through}
+.cd.done{box-shadow:none;opacity:.75}
+.dp{grid-column:1/-1;padding-top:8px;border-top:1.5px solid var(--line);margin-top:8px}
+.dtext{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;background:var(--soft);border-radius:12px;padding:10px 12px}
+.ef{grid-column:1/-1}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:flex;align-items:center;font-weight:500}
+.past{display:grid;gap:6px}
+.past li{display:grid;grid-template-columns:5em minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:4px 4px 4px 12px;color:var(--mut)}
+.past li span:nth-child(2){overflow-wrap:anywhere;color:var(--ink)}
+/* lock + misc */
+.lock{max-width:440px;margin:4vh auto 0;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--sh),0 10px 24px rgba(80,60,0,.15)}
+.lock>i{display:block;background:var(--red);color:#fff;font-style:normal;font-weight:700;text-align:center;padding:8px;letter-spacing:.04em}
+.lock .in{padding:20px clamp(18px,4vw,28px) 24px}
+.lock h2{font-size:26px;line-height:1.15;margin:0 0 8px;font-weight:800}
+.lock p{margin:0 0 12px}
+.lock label{display:block;font-size:15px;font-weight:500;margin:14px 0 4px}
+.dots{display:flex;justify-content:center;gap:14px;margin:18px 0 6px;min-height:18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--ink);display:block}
+.dots i.on{background:var(--ink)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,76px));gap:14px;justify-content:center;margin-top:10px}
+.pad button{height:76px;padding:0;border-radius:50%;font-size:30px;font-weight:700;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pad button:active{background:var(--sh)}
+.pad .del,.pad .ok{background:transparent;font-size:26px}
+.pad .ok[hidden]{display:block!important;visibility:hidden}
+.lock .state{text-align:center;min-height:1.4em;margin:6px 0 0}
+.lock #lock-uitleg{text-align:center}
+.lock h2{text-align:center}
+.warn{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;margin-top:14px}
+.state{font-size:14px;color:var(--mut);margin:0 0 8px;min-height:1.4em}
+.state.err{color:var(--red);font-weight:500}
+.inst{margin-top:36px;color:var(--mut);font-size:14px}
+.inst summary{min-height:36px;font-size:14px}
+.inst .btns{margin-top:4px}
+#qr{background:#fff;padding:12px;border-radius:12px;display:inline-block;margin-top:10px}
+#qr img,#qr canvas{display:block}
+.setin{font-size:15px!important;font-family:ui-monospace,Menlo,Consolas,monospace}
+.toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);font-size:15px;z-index:9}
+.toast button{background:var(--bg);color:var(--ink);min-height:40px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .cal{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:max(4vw,16px);margin:0 calc(-1*max(4vw,16px));padding:6px max(4vw,16px) 10px;scrollbar-width:none}
+  .cal::-webkit-scrollbar{display:none}
+  .blk{width:96px;scroll-snap-align:start}
+  .pg b{font-size:38px}
+  .fr{grid-template-columns:minmax(0,1fr)}
+  .fr input[type=date]{width:11em;max-width:100%;justify-self:start}
+  input[type=date]{-webkit-appearance:none;appearance:none;line-height:1.3}
+  input[type=date]::-webkit-date-and-time-value{text-align:left}
+  .more .fr{grid-template-columns:minmax(0,1fr) auto}
+  .more .fr input[type=date]{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.pg,.sw,.sw::before{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <header class="wrap">
+    <h1>Agenda</h1>
+    <span id="today"></span>
+  </header>
+
+  <main class="wrap">
+    <p class="state" id="state">Lijst laden…</p>
+
+    <section class="lock" id="lock" hidden aria-labelledby="h-lock">
+      <i id="lock-strip">AGENDA</i>
+      <div class="in">
+        <h2 id="h-lock">Ontgrendel je lijst</h2>
+        <p id="lock-uitleg">Typ je cijfercode. De lijst gaat vanzelf open.</p>
+        <div class="dots" id="dots" aria-live="polite" aria-label="Ingetypte cijfers"></div>
+        <div class="pad" id="pad">
+          <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+          <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+          <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+          <button type="button" data-k="ok" class="ok" id="k-ok" aria-label="Volgende">✓</button><button type="button" data-k="0">0</button><button type="button" data-k="del" class="del" aria-label="Wis laatste cijfer">⌫</button>
+        </div>
+        <p class="state err" id="lock-err"></p>
+        <p class="warn" id="lock-warn" hidden>Onthoud deze code goed of zet hem ergens veilig. Ben je hem kwijt, dan kan niemand je lijst terughalen, ook Claude niet.</p>
+      </div>
+    </section>
+
+    <section class="lock" id="setup" hidden aria-labelledby="h-setup">
+      <i>AGENDA</i>
+      <div class="in">
+        <h2 id="h-setup">Koppel je agenda</h2>
+        <p>Plak hier je GitHub-sleutel. Dat hoef je maar één keer per apparaat te doen.</p>
+        <form id="f-setup" autocomplete="off">
+          <input type="text" class="setin" id="in-token" placeholder="github_pat_…" aria-label="GitHub-sleutel" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <p class="state err" id="setup-err"></p>
+          <button type="submit">Koppelen</button>
+        </form>
+      </div>
+    </section>
+
+    <div class="cols" id="pages" hidden>
+      <section aria-labelledby="h-datums">
+        <div class="hd"><h2 id="h-datums">Data</h2><label class="swl" title="Verberg de data uit je second brain"><input type="checkbox" role="switch" class="sw" id="verberg" checked aria-label="Verberg de data uit je second brain"></label><span class="cnt" id="c-datums"></span></div>
+        <form class="addt" id="p-add" autocomplete="off">
+          <input type="text" id="in-dtitel" class="addin" placeholder="+ Nieuwe datum" aria-label="Nieuwe datum" maxlength="200">
+          <div class="more">
+            <div class="fr">
+              <input type="date" id="in-datum" aria-label="Datum">
+              <button type="submit">Toevoegen</button>
+            </div>
+            <label class="chkl"><input type="checkbox" id="in-jaar"> Elk jaar (zoals een verjaardag)</label>
+          </div>
+        </form>
+        <div class="cal" id="cal"></div>
+        <div class="panel" id="p-det" hidden></div>
+        <details id="d-voorbij"><summary id="s-voorbij">Voorbij</summary><ul class="past" id="l-voorbij"></ul></details>
+      </section>
+
+      <section aria-labelledby="h-taken">
+        <div class="hd"><h2 id="h-taken">Taken</h2><span class="cnt" id="c-taken"></span></div>
+        <form class="addt" id="f-taak" autocomplete="off">
+          <input type="text" id="in-taak" class="addin" placeholder="+ Nieuwe taak" aria-label="Nieuwe taak" maxlength="200">
+          <div class="more">
+            <div class="fr">
+              <input type="date" id="in-tdatum" aria-label="Datum (niet verplicht)">
+              <button type="submit">Toevoegen</button>
+            </div>
+          </div>
+        </form>
+        <ul id="l-taken"></ul>
+        <details id="d-klaar"><summary id="s-klaar">Afgevinkt</summary><ul id="l-klaar"></ul></details>
+      </section>
+    </div>
+
+    <details class="inst" id="inst" hidden>
+      <summary>Instellingen</summary>
+      <div class="btns">
+        <button type="button" class="ghost" id="b-qr">Telefoon koppelen</button>
+        <button type="button" class="ghost" id="b-copy">Kopieer sleutel</button>
+      </div>
+      <div id="qr-wrap" hidden><p>Scan deze code met de camera van je telefoon. Zet de pagina daarna op je beginscherm.</p><div id="qr"></div></div>
+    </details>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden role="status"><span id="toast-t"></span><button type="button" id="toast-b">Ongedaan maken</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MAAND=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+const MAANDL=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const DAG=["zo","ma","di","wo","do","vr","za"];
+const DAGL=["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
+let db=null,taken=[],datums=[],editId=null,openId=null,descEdit=false,selD=null,undo=null,toastTimer=null;
+let gotT=false,gotD=false;
+
+const vandaag=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const dagen=(a,b)=>Math.round((b-a)/864e5);
+function volgende(x){
+  const d=parse(x.datum);if(!d)return null;
+  if(!x.jaarlijks)return d;
+  const t=vandaag();let n=new Date(t.getFullYear(),d.getMonth(),d.getDate());
+  if(n<t)n=new Date(t.getFullYear()+1,d.getMonth(),d.getDate());
+  return n;
+}
+const jr=d=>d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"";
+const fmt=d=>DAG[d.getDay()]+" "+d.getDate()+" "+MAAND[d.getMonth()]+jr(d);
+const fmtL=d=>DAGL[d.getDay()]+" "+d.getDate()+" "+MAANDL[d.getMonth()]+jr(d);
+const nog=n=>n===0?"vandaag":n===1?"morgen":n<0?(-n)+(n===-1?" dag":" dagen")+" geleden":"over "+n+" dagen";
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function state(msg,err){const s=$("state");s.textContent=msg||"";s.classList.toggle("err",!!err)}
+
+function render(){
+  const t=vandaag();
+  $("today").textContent=DAGL[t.getDay()]+" "+t.getDate()+" "+MAANDL[t.getMonth()];
+  // taken
+  const open=taken.filter(x=>!x.klaar).sort((a,b)=>{const da=parse(a.datum),dbb=parse(b.datum);if(da&&dbb)return da-dbb||(a.gemaakt||0)-(b.gemaakt||0);if(da)return -1;if(dbb)return 1;return (a.gemaakt||0)-(b.gemaakt||0)});
+  const klaar=taken.filter(x=>x.klaar).sort((a,b)=>(b.klaarOp||0)-(a.klaarOp||0));
+  $("c-taken").textContent=open.length?open.length+" open":"";
+  $("l-taken").innerHTML=open.length?open.map(taakCard).join(""):'<li><p class="empty">Geen open taken. Typ hierboven een nieuwe.</p></li>';
+  $("l-klaar").innerHTML=klaar.map(taakCard).join("");
+  $("d-klaar").hidden=!klaar.length;
+  $("s-klaar").textContent="Afgevinkt ("+klaar.length+")";
+  // data
+  const verberg=$("verberg").checked;
+  const zicht=datums.filter(x=>!(verberg&&x.bron==="vault"));
+  const verborgen=datums.length-zicht.length;
+  const met=zicht.map(x=>({...x,_d:volgende(x)})).filter(x=>x._d);
+  const kom=met.filter(x=>x._d>=t).sort((a,b)=>a._d-b._d);
+  const weg=met.filter(x=>x._d<t).sort((a,b)=>b._d-a._d);
+  $("c-datums").textContent=[kom.length?kom.length+" gepland":"",verborgen?verborgen+" verborgen":""].filter(Boolean).join(" · ");
+  $("cal").innerHTML=kom.map(x=>blok(x,t)).join("")+(kom.length?"":'<p class="empty">Geen data gepland. Typ hierboven een nieuwe.</p>');
+  $("l-voorbij").innerHTML=weg.map(x=>'<li><span>'+esc(x._d.getDate()+" "+MAAND[x._d.getMonth()])+'</span><span>'+esc(x.titel)+'</span><button type="button" class="ghost" data-act="del" data-kind="d" data-id="'+esc(x.id)+'" aria-label="Verwijder '+esc(x.titel)+'">✕</button></li>').join("");
+  $("d-voorbij").hidden=!weg.length;
+  $("s-voorbij").textContent="Voorbij ("+weg.length+")";
+  // detail
+  const s=selD&&kom.find(x=>x.id===selD);
+  if(!s){selD=null;$("p-det").hidden=true}
+  else{$("p-det").hidden=false;$("p-det").innerHTML=detail(s,t)}
+}
+
+function blok(x,t){
+  const n=dagen(t,x._d);
+  const cls=(x.bron==="vault"?" vault":"")+(n===0?" now":"")+(selD===x.id?" sel":"");
+  const onder=nog(n)+(x.jaarlijks?" · elk jaar":"");
+  return '<button type="button" class="blk'+cls+'" data-act="sel" data-id="'+esc(x.id)+'" aria-pressed="'+(selD===x.id)+'"><span class="pg"><i>'+MAAND[x._d.getMonth()].toUpperCase()+'</i><b>'+x._d.getDate()+'</b><em>'+DAGL[x._d.getDay()]+'</em></span><span class="bt">'+esc(x.titel)+'</span><span class="bs'+(n<=7?" hot":"")+'">'+esc(onder)+'</span></button>';
+}
+function detail(x,t){
+  const id=esc(x.id),n=dagen(t,x._d);
+  if(editId===x.id)return '<form data-edit="d" data-id="'+id+'" autocomplete="off"><h3>Datum wijzigen</h3><div class="fr" style="margin-top:10px"><input type="text" id="e-'+id+'" value="'+esc(x.titel)+'" aria-label="Titel" maxlength="200"><input type="date" id="ed-'+id+'" value="'+esc(x.datum)+'" aria-label="Datum"></div><label class="chkl"><input type="checkbox" id="ej-'+id+'"'+(x.jaarlijks?" checked":"")+'> Elk jaar</label><div class="btns"><button type="submit">Opslaan</button><button type="button" class="ghost" data-act="cancel">Annuleer</button></div></form>';
+  const info=[fmtL(x._d),nog(n),x.jaarlijks?"elk jaar":"",x.bron==="vault"?"uit je second brain":""].filter(Boolean).join(" · ");
+  return '<h3>'+esc(x.titel)+'</h3><p>'+esc(info)+'</p><div class="btns"><button type="button" data-act="edit" data-id="'+id+'">Wijzig</button><button type="button" class="ghost red" data-act="del" data-kind="d" data-id="'+id+'">Verwijder</button><button type="button" class="ghost" data-act="desel">Sluiten</button></div>';
+}
+
+function taakCard(x){
+  const id=esc(x.id),d=parse(x.datum),t=vandaag();
+  if(editId===x.id)return '<li class="cd"><form class="ef" data-edit="t" data-id="'+id+'" autocomplete="off"><div class="fr"><input type="text" id="e-'+id+'" value="'+esc(x.titel)+'" aria-label="Taak" maxlength="200"><input type="date" id="ed-'+id+'" value="'+esc(x.datum||"")+'" aria-label="Datum (niet verplicht)"></div><div class="btns"><button type="submit">Opslaan</button><button type="button" class="ghost" data-act="cancel">Annuleer</button></div></form></li>';
+  const meta=[];let pill="";
+  if(d){const n=dagen(t,d);
+    if(x.klaar)meta.push(esc(fmt(d)));
+    else{meta.push(n<0?'<span class="late">'+(n===-1?"1 dag":(-n)+" dagen")+' te laat</span>':esc(fmt(d))+" · "+esc(nog(n)));
+      pill=n<0?'<span class="pill r">te laat</span>':n===0?'<span class="pill k">vandaag</span>':n===1?'<span class="pill k">morgen</span>':'<span class="pill">'+d.getDate()+" "+MAAND[d.getMonth()]+'</span>'}}
+  if(x.beschrijving)meta.push("met beschrijving");
+  if(x.bron==="vault")meta.push("uit je second brain");
+  const isOpen=openId===x.id;
+  return '<li class="cd'+(x.klaar?" done":"")+'"><button type="button" class="bx'+(x.klaar?" on":"")+'" data-act="toggle" data-id="'+id+'" aria-label="'+(x.klaar?"Weer openzetten":"Afvinken")+': '+esc(x.titel)+'"></button><div class="cb" role="button" tabindex="0" aria-expanded="'+isOpen+'" data-act="open" data-id="'+id+'"><div class="t">'+esc(x.titel)+'</div>'+(meta.length?'<div class="m">'+meta.join(" · ")+'</div>':"")+'</div>'+pill+(isOpen?descPart(x):"")+'</li>';
+}
+function descPart(x){
+  const id=esc(x.id);
+  const extra='<button type="button" class="ghost" data-act="edit" data-id="'+id+'">Titel of datum wijzigen</button><button type="button" class="ghost red" data-act="del" data-kind="t" data-id="'+id+'">Verwijder</button>';
+  if(descEdit||!x.beschrijving)return '<div class="dp"><form class="dform" data-desc="'+id+'"><textarea id="ta-'+id+'" maxlength="4000" placeholder="Schrijf hier een beschrijving" aria-label="Beschrijving">'+esc(x.beschrijving||"")+'</textarea><div class="btns"><button type="submit">Opslaan</button><button type="button" class="ghost" data-act="close">Sluiten</button>'+extra+'</div></form></div>';
+  return '<div class="dp"><p class="dtext">'+esc(x.beschrijving)+'</p><div class="btns"><button type="button" data-act="desc-edit" data-id="'+id+'">Beschrijving wijzigen</button><button type="button" class="ghost" data-act="close">Sluiten</button>'+extra+'</div></div>';
+}
+const bezig=()=>!!editId||!!document.querySelector(".dform");
+function focusTa(){const ta=openId&&$("ta-"+openId);if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}
+
+const col=k=>k==="t"?"taken":"datums";
+const list=k=>k==="t"?taken:datums;
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let r="";const a=new Uint8Array(u);for(let i=0;i<a.length;i++)r+=String.fromCharCode(a[i]);return btoa(r)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const ITER=250000,KEYNAME="mijnlijst.sleutel";
+let key=null,meta=null,subs=[];
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+let idbP=null;
+const idb=()=>idbP||(idbP=new Promise((res,rej)=>{try{const r=indexedDB.open("agenda",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+const idbDo=(mode,fn)=>idb().then(d=>new Promise(r=>{try{const t=d.transaction("kv",mode),q=fn(t.objectStore("kv"));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}})).catch(()=>null);
+const idbGet=k=>Promise.race([idbDo("readonly",s=>s.get(k)),new Promise(r=>setTimeout(()=>r(null),800))]);
+const idbSet=(k,v)=>idbDo("readwrite",s=>s.put(v,k));
+const idbDel=k=>idbDo("readwrite",s=>s.delete(k));
+async function derive(pw,salt,iter){
+  const base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(obj)));
+  return {v:1,iv:b64(iv),ct:b64(ct)};
+}
+async function unseal(d,k=key){
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(d.iv)},k,unb64(d.ct));
+  return JSON.parse(dec.decode(pt));
+}
+const OWNER="jasperhoogstede7-ux",REPO="agenda-data",FILE="agenda.json",TOKNAME="agenda.token";
+const API="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+FILE;
+let token=null,doc=null,sha=null,queue=Promise.resolve(),pending=0;
+const strB64=t=>b64(enc.encode(t));
+const b64Str=t=>dec.decode(unb64(t.replace(/\s/g,"")));
+function gh(method,body){
+  return fetch(API,{method,cache:"no-store",headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+}
+async function fetchDoc(){
+  const r=await gh("GET");
+  if(r.status===404)return {doc:{v:1,meta:null,taken:{},datums:{}},sha:null};
+  if(r.status===401||r.status===403){const e=new Error("auth");e.auth=true;throw e}
+  if(!r.ok)throw new Error("http "+r.status);
+  const j=await r.json();
+  const d=JSON.parse(b64Str(j.content));
+  d.taken=d.taken||{};d.datums=d.datums||{};
+  return {doc:d,sha:j.sha};
+}
+function mutate(fn){
+  pending++;
+  const run=queue.catch(()=>{}).then(async()=>{
+    for(let i=0;i<4;i++){
+      const cur=await fetchDoc();
+      fn(cur.doc);
+      const body={message:"agenda bijgewerkt",content:strB64(JSON.stringify(cur.doc)),...(cur.sha?{sha:cur.sha}:{})};
+      const r=await gh("PUT",body);
+      if(r.ok){const j=await r.json();doc=cur.doc;sha=j.content.sha;return true}
+      if(r.status===409||r.status===422)continue;
+      throw new Error("http "+r.status);
+    }
+    throw new Error("conflict");
+  }).finally(()=>{pending--});
+  queue=run;
+  return run;
+}
+async function save(k,obj){
+  if(!token||!key){state("Niet verbonden: deze wijziging wordt niet bewaard.",true);return}
+  const {id,_plain,_d,...data}=obj;
+  try{const sealed=await seal(data);await mutate(d=>{d[col(k)][id]=sealed});state("")}
+  catch(e){state("Opslaan lukte niet. Controleer je internet en probeer het opnieuw.",true)}
+}
+async function remove(k,id){
+  try{await mutate(d=>{delete d[col(k)][id]})}catch(e){state("Verwijderen lukte niet.",true)}
+}
+function setLocal(k,obj){const L=list(k),i=L.findIndex(x=>x.id===obj.id);if(i<0)L.push(obj);else L[i]=obj}
+function toast(msg,fn){
+  undo=fn;$("toast-t").textContent=msg;$("toast").hidden=false;$("toast-b").hidden=!fn;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$("toast").hidden=true;undo=null},6000);
+}
+
+$("in-taak").addEventListener("input",()=>$("f-taak").classList.toggle("has",!!$("in-taak").value));
+$("in-dtitel").addEventListener("input",()=>$("p-add").classList.toggle("has",!!$("in-dtitel").value));
+$("f-taak").addEventListener("submit",e=>{
+  e.preventDefault();const v=$("in-taak").value.trim();if(!v){$("in-taak").focus();return}
+  const o={id:newId(),titel:v,klaar:false,gemaakt:Date.now()};
+  const d=$("in-tdatum").value;if(parse(d))o.datum=d;
+  setLocal("t",o);save("t",o);$("in-taak").value="";$("in-tdatum").value="";$("f-taak").classList.remove("has");render();$("in-taak").focus();
+});
+$("p-add").addEventListener("submit",e=>{
+  e.preventDefault();const v=$("in-dtitel").value.trim(),d=$("in-datum").value;
+  if(!v){$("in-dtitel").focus();return}
+  if(!parse(d)){$("in-datum").focus();state("Kies eerst een datum.",true);return}
+  const o={id:newId(),titel:v,datum:d,jaarlijks:$("in-jaar").checked,gemaakt:Date.now()};
+  setLocal("d",o);save("d",o);$("in-dtitel").value="";$("in-datum").value="";$("in-jaar").checked=false;$("p-add").classList.remove("has");state("");render();$("in-dtitel").blur();
+});
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const act=b.dataset.act,id=b.dataset.id,k=b.dataset.kind;
+  if(act==="toggle"){const x=taken.find(t=>t.id===id);if(!x)return;const o={...x,klaar:!x.klaar,klaarOp:!x.klaar?Date.now():null};setLocal("t",o);save("t",o);render()}
+  else if(act==="sel"){selD=selD===id?null:id;editId=null;render();if(selD)$("p-det").scrollIntoView({block:"nearest",behavior:"smooth"})}
+  else if(act==="desel"){selD=null;editId=null;render()}
+  else if(act==="edit"){editId=id;render();const inp=$("e-"+id);if(inp){inp.focus();inp.select()}}
+  else if(act==="cancel"){editId=null;render()}
+  else if(act==="open"){if(openId===id){openId=null;descEdit=false}else{openId=id;descEdit=false;editId=null}render();focusTa()}
+  else if(act==="desc-edit"){descEdit=true;render();focusTa()}
+  else if(act==="close"){openId=null;descEdit=false;render()}
+  else if(act==="del"){
+    const L=list(k),x=L.find(t=>t.id===id);if(!x)return;
+    L.splice(L.indexOf(x),1);remove(k,id);if(selD===id)selD=null;if(openId===id)openId=null;editId=null;render();
+    toast("“"+x.titel+"” verwijderd",()=>{setLocal(k,x);save(k,x);render()});
+  }
+});
+document.addEventListener("submit",e=>{
+  const g=e.target.closest("form[data-desc]");
+  if(g){e.preventDefault();const id=g.dataset.desc,x=taken.find(t=>t.id===id);if(!x)return;
+    const v=$("ta-"+id).value.trim(),o={...x};if(v)o.beschrijving=v;else delete o.beschrijving;
+    setLocal("t",o);save("t",o);descEdit=false;if(!v)openId=null;render();return}
+  const f=e.target.closest("form[data-edit]");if(!f)return;e.preventDefault();
+  const k=f.dataset.edit,id=f.dataset.id,x=list(k).find(t=>t.id===id);if(!x)return;
+  const v=$("e-"+id).value.trim();if(!v)return;
+  const o={...x,titel:v};
+  const d=$("ed-"+id).value;
+  if(k==="d"){if(!parse(d))return;o.datum=d;o.jaarlijks=$("ej-"+id).checked}
+  else{if(parse(d))o.datum=d;else delete o.datum}
+  setLocal(k,o);save(k,o);editId=null;render();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&(editId||openId||selD)){editId=null;openId=null;descEdit=false;selD=null;render();return}
+  const t=e.target.closest&&e.target.closest(".cb");
+  if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();t.click()}
+});
+$("verberg").checked=lsGet("mijnlijst.verberg")!=="0";
+$("verberg").addEventListener("change",()=>{lsSet("mijnlijst.verberg",$("verberg").checked?"1":"0");render()});
+$("toast-b").addEventListener("click",()=>{if(undo)undo();undo=null;$("toast").hidden=true});
+
+render();
+
+const busy=new Set();
+async function decodeMap(m){
+  const res=await Promise.all(Object.entries(m||{}).map(async([id,x])=>{
+    if(x&&x.ct&&x.iv){try{return {id,...(await unseal(x))}}catch(e){return null}}
+    if(x&&typeof x.titel==="string")return {id,...x,_plain:true};
+    return undefined;
+  }));
+  return {out:res.filter(Boolean),fout:res.filter(r=>r===null).length};
+}
+async function applyDoc(){
+  if(!key||!doc)return;
+  const [t,d]=await Promise.all([decodeMap(doc.taken),decodeMap(doc.datums)]);
+  taken=t.out;datums=d.out;
+  for(const [k,L] of [["t",taken],["d",datums]])for(const x of L)if(x._plain&&!x.bron&&!busy.has(x.id)){busy.add(x.id);save(k,x)}
+  const n=t.fout+d.fout;state(n?n+(n===1?" item kon":" items konden")+" niet gelezen worden.":"",!!n);
+  if(!bezig())render();
+}
+async function sync(){
+  if(!token||!key||pending)return;
+  try{const r=await fetchDoc();if(pending)return;if(r.sha!==sha){doc=r.doc;sha=r.sha;await applyDoc()}}catch(e){}
+}
+function unlocked(){
+  $("lock").hidden=true;$("setup").hidden=true;$("pages").hidden=false;$("inst").hidden=false;
+  state("");applyDoc();
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sync()});
+setInterval(sync,30000);
+let pin="",stage="unlock",first="",tries=0,tryTimer=null;
+function dots(){
+  const n=Math.max(4,pin.length);
+  $("dots").innerHTML=Array.from({length:n},(_,i)=>'<i'+(i<pin.length?' class="on"':'')+'></i>').join("");
+}
+function lockText(){
+  const t={unlock:["Ontgrendel je agenda","Tik je cijfercode in."],new1:["Kies een cijfercode","Kies minstens 4 cijfers en tik op ✓. Met deze code wordt alles wat je invult versleuteld."],new2:["Typ de code nog een keer","Zo weten we zeker dat je hem goed hebt."]}[stage];
+  $("h-lock").textContent=t[0];$("lock-uitleg").textContent=t[1];
+  $("k-ok").hidden=stage==="unlock";$("lock-warn").hidden=stage==="unlock";
+}
+function showLock(vroeg){
+  $("lock").hidden=false;$("setup").hidden=true;$("pages").hidden=true;$("inst").hidden=true;state("");
+  stage=meta||vroeg?"unlock":"new1";pin="";first="";$("lock-err").textContent="";lockText();dots();
+}
+function fout(msg){
+  $("lock-err").textContent=msg;const d=$("dots");d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake");
+}
+async function remember(){
+  try{const v=b64(await crypto.subtle.exportKey("raw",key));lsSet(KEYNAME,v);await idbSet(KEYNAME,v)}catch(e){}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+const WITER=20000;
+async function wrapKey(code){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const kw=await derive(code,salt,WITER);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},kw,await crypto.subtle.exportKey("raw",key));
+  return {salt:b64(salt),iter:WITER,iv:b64(iv),ct:b64(ct)};
+}
+async function openKey(code){
+  let k;
+  if(meta.wrap){
+    const kw=await derive(code,unb64(meta.wrap.salt),meta.wrap.iter);
+    const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(meta.wrap.iv)},kw,unb64(meta.wrap.ct));
+    k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},true,["encrypt","decrypt"]);
+  }else k=await derive(code,unb64(meta.salt),meta.iter||ITER);
+  await unseal(meta.check,k);
+  return k;
+}
+function tryUnlock(){
+  clearTimeout(tryTimer);
+  if(!meta||key||pin.length<4)return;
+  if(meta.len&&pin.length<meta.len)return;
+  const code=pin,my=++tries;
+  tryTimer=setTimeout(async()=>{
+    let k=null;
+    try{k=await openKey(code)}catch(x){k=null}
+    if(my!==tries||key)return;
+    if(!k){
+      if(meta.len?code.length>=meta.len:code.length>=12){fout("Deze code klopt niet.");pin="";dots()}
+      else $("lock-err").textContent="Klopt nog niet.";
+      return;
+    }
+    key=k;pin="";dots();$("lock-err").textContent="";unlocked();
+    remember();
+    if(!meta.wrap||!meta.len){try{const upd={wrap:await wrapKey(code),len:code.length};await mutate(d=>{d.meta={...d.meta,...upd}});meta={...meta,...upd}}catch(x){}}
+  },meta.len&&pin.length===meta.len?0:120);
+}
+async function nieuweCode(){
+  if(stage==="new1"){
+    if(pin.length<4)return fout("Kies minstens 4 cijfers.");
+    first=pin;pin="";stage="new2";$("lock-err").textContent="";lockText();dots();return;
+  }
+  if(pin!==first){stage="new1";pin="";first="";lockText();dots();return fout("De twee codes zijn niet hetzelfde. Begin opnieuw.")}
+  $("lock-err").textContent="Even bezig…";
+  try{
+    key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+    const m={wrap:await wrapKey(pin),len:pin.length,check:await seal({ok:"mijn-lijst"})};
+    await mutate(d=>{d.meta=m});meta=m;
+  }catch(x){key=null;return fout("Dat lukte niet. Controleer je verbinding en probeer het opnieuw.")}
+  remember();pin="";first="";$("lock-err").textContent="";unlocked();
+}
+function press(k){
+  if($("lock").hidden)return;
+  if(k==="del"){pin=pin.slice(0,-1);$("lock-err").textContent=""}
+  else if(k==="ok"){if(stage!=="unlock")nieuweCode();return}
+  else if(/^[0-9]$/.test(k)&&pin.length<12){pin+=k;if(stage==="unlock"&&!meta?.len)$("lock-err").textContent=""}
+  dots();
+  if(stage==="unlock")tryUnlock();
+}
+$("pad").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)press(b.dataset.k)});
+document.addEventListener("keydown",e=>{
+  if($("lock").hidden)return;
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==="Backspace")press("del");
+  else if(e.key==="Enter")press("ok");
+});
+function showSetup(msg){
+  $("setup").hidden=false;$("lock").hidden=true;$("pages").hidden=true;$("inst").hidden=true;state("");
+  $("setup-err").textContent=msg||"";
+}
+$("f-setup").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const t=$("in-token").value.trim();if(!t)return;
+  $("setup-err").textContent="Even controleren…";token=t;
+  try{await fetchDoc()}catch(x){token=null;$("setup-err").textContent=x.auth?"Deze sleutel werkt niet. Controleer hem en probeer het opnieuw.":"Geen verbinding met GitHub. Probeer het opnieuw.";return}
+  lsSet(TOKNAME,t);await idbSet(TOKNAME,t);$("in-token").value="";$("setup").hidden=true;start();
+});
+$("b-qr").addEventListener("click",()=>{
+  const w=$("qr-wrap");w.hidden=!w.hidden;if(w.hidden||$("qr").firstChild)return;
+  const url=location.origin+location.pathname+"#koppel="+token;
+  const go=()=>new QRCode($("qr"),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.L});
+  if(window.QRCode)return go();
+  const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";sc.onload=go;sc.onerror=()=>{$("qr").textContent="De QR-code kon niet geladen worden."};document.head.appendChild(sc);
+});
+$("b-copy").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(token);toast("Sleutel gekopieerd",null)}catch(e){toast("Kopiëren lukte niet",null)}
+});
+async function start(){
+  const h=/^#koppel=([A-Za-z0-9_]+)$/.exec(location.hash);
+  if(h){lsSet(TOKNAME,h[1]);await idbSet(TOKNAME,h[1]);history.replaceState(null,"",location.pathname+location.search)}
+  token=lsGet(TOKNAME)||await idbGet(TOKNAME);
+  if(!window.crypto?.subtle){state("Deze browser kan niet versleutelen. Open de pagina in een andere browser.",true);return}
+  if(!token)return showSetup();
+  const stored=lsGet(KEYNAME)||await idbGet(KEYNAME);
+  if(!stored)showLock(true);
+  try{const r=await fetchDoc();doc=r.doc;sha=r.sha;meta=doc.meta||null}
+  catch(e){
+    if(e.auth){lsDel(TOKNAME);idbDel(TOKNAME);token=null;return showSetup("Deze sleutel werkt niet meer. Plak een nieuwe.")}
+    state("Je agenda kon niet geladen worden. Controleer je internet.",true);return;
+  }
+  if(meta&&stored){
+    try{key=await crypto.subtle.importKey("raw",unb64(stored),{name:"AES-GCM"},true,["encrypt","decrypt"]);await unseal(meta.check);return unlocked()}
+    catch(e){key=null;lsDel(KEYNAME);idbDel(KEYNAME)}
+  }
+  if($("lock").hidden)return showLock();
+  if(!meta){stage="new1";pin="";first="";lockText();dots()}
+  else tryUnlock();
+}
+start();
+setInterval(()=>{if(!bezig())render()},60000);
+}
+</script>
+</body>
+</html>
