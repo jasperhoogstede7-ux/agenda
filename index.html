@@ -182,7 +182,7 @@ summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:f
       <i>AGENDA</i>
       <div class="in">
         <h2 id="h-setup">Koppel je agenda</h2>
-        <p>Plak hier je GitHub-sleutel. Dat hoef je maar één keer per apparaat te doen.</p>
+        <p>Plak hier je sleutel. Dat hoef je maar één keer per apparaat te doen.</p>
         <form id="f-setup" autocomplete="off">
           <input type="text" class="setin" id="in-token" placeholder="github_pat_…" aria-label="GitHub-sleutel" autocapitalize="off" autocorrect="off" spellcheck="false">
           <p class="state err" id="setup-err"></p>
@@ -231,7 +231,7 @@ summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:f
         <button type="button" class="ghost" id="b-qr">Telefoon koppelen</button>
         <button type="button" class="ghost" id="b-copy">Kopieer sleutel</button>
       </div>
-      <div id="qr-wrap" hidden><p>Scan deze code met de camera van je telefoon. Zet de pagina daarna op je beginscherm.</p><div id="qr"></div></div>
+      <div id="qr-wrap" hidden><p>Scan deze code met de camera van je telefoon. Daarmee krijgt je telefoon alles wat hij nodig heeft, ook zonder cijfercode. Zet de pagina daarna op je beginscherm.</p><div id="qr"></div></div>
     </details>
   </main>
 </div>
@@ -363,6 +363,18 @@ const OWNER="jasperhoogstede7-ux",REPO="agenda-data",FILE="agenda.json",TOKNAME=
 const API="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+FILE;
 let token=null,doc=null,sha=null,queue=Promise.resolve(),pending=0;
 const strB64=t=>b64(enc.encode(t));
+const toUrl=t=>t.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const fromUrl=t=>{t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return t};
+async function koppelcode(){
+  let k="";try{k=key?"."+toUrl(b64(await crypto.subtle.exportKey("raw",key))):""}catch(e){}
+  return token+k;
+}
+async function bewaarKoppel(code){
+  const m=/^([A-Za-z0-9_]+)(?:\.([A-Za-z0-9_-]{20,}))?$/.exec(code.trim());
+  if(!m)return null;
+  if(m[2]){const v=fromUrl(m[2]);lsSet(KEYNAME,v);await idbSet(KEYNAME,v)}
+  return m[1];
+}
 const b64Str=t=>dec.decode(unb64(t.replace(/\s/g,"")));
 function gh(method,body){
   return fetch(API,{method,cache:"no-store",headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
@@ -500,7 +512,7 @@ function dots(){
   $("dots").innerHTML=Array.from({length:n},(_,i)=>'<i'+(i<pin.length?' class="on"':'')+'></i>').join("");
 }
 function lockText(){
-  const t={unlock:["Ontgrendel je agenda","Tik je cijfercode in."],new1:["Kies een cijfercode","Kies minstens 4 cijfers en tik op ✓. Met deze code wordt alles wat je invult versleuteld."],new2:["Typ de code nog een keer","Zo weten we zeker dat je hem goed hebt."]}[stage];
+  const t={unlock:["Ontgrendel je agenda","Dit apparaat is nog niet gekoppeld. Tik je cijfercode in, of koppel het met de QR-code op je laptop."],new1:["Kies een cijfercode","Kies minstens 4 cijfers en tik op ✓. Met deze code wordt alles wat je invult versleuteld."],new2:["Typ de code nog een keer","Zo weten we zeker dat je hem goed hebt."]}[stage];
   $("h-lock").textContent=t[0];$("lock-uitleg").textContent=t[1];
   $("k-ok").hidden=stage==="unlock";$("lock-warn").hidden=stage==="unlock";
 }
@@ -586,24 +598,30 @@ function showSetup(msg){
 }
 $("f-setup").addEventListener("submit",async e=>{
   e.preventDefault();
-  const t=$("in-token").value.trim();if(!t)return;
+  const raw=$("in-token").value.trim();if(!raw)return;
+  const t=(/^([A-Za-z0-9_]+)/.exec(raw)||[])[1];if(!t){$("setup-err").textContent="Dit lijkt geen sleutel. Controleer hem en probeer het opnieuw.";return}
   $("setup-err").textContent="Even controleren…";token=t;
   try{await fetchDoc()}catch(x){token=null;$("setup-err").textContent=x.auth?"Deze sleutel werkt niet. Controleer hem en probeer het opnieuw.":"Geen verbinding met GitHub. Probeer het opnieuw.";return}
-  lsSet(TOKNAME,t);await idbSet(TOKNAME,t);$("in-token").value="";$("setup").hidden=true;start();
+  await bewaarKoppel(raw);lsSet(TOKNAME,t);await idbSet(TOKNAME,t);$("in-token").value="";$("setup").hidden=true;start();
 });
 $("b-qr").addEventListener("click",()=>{
   const w=$("qr-wrap");w.hidden=!w.hidden;if(w.hidden||$("qr").firstChild)return;
-  const url=location.origin+location.pathname+"#koppel="+token;
+  koppelcode().then(c=>{
+  const url=location.origin+location.pathname+"#koppel="+c;
   const go=()=>new QRCode($("qr"),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.L});
   if(window.QRCode)return go();
   const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";sc.onload=go;sc.onerror=()=>{$("qr").textContent="De QR-code kon niet geladen worden."};document.head.appendChild(sc);
+  });
 });
 $("b-copy").addEventListener("click",async()=>{
-  try{await navigator.clipboard.writeText(token);toast("Sleutel gekopieerd",null)}catch(e){toast("Kopiëren lukte niet",null)}
+  try{await navigator.clipboard.writeText(await koppelcode());toast("Sleutel gekopieerd",null)}catch(e){toast("Kopiëren lukte niet",null)}
 });
 async function start(){
-  const h=/^#koppel=([A-Za-z0-9_]+)$/.exec(location.hash);
-  if(h){lsSet(TOKNAME,h[1]);await idbSet(TOKNAME,h[1]);history.replaceState(null,"",location.pathname+location.search)}
+  if(location.hash.startsWith("#koppel=")){
+    const t=await bewaarKoppel(decodeURIComponent(location.hash.slice(8)));
+    if(t){lsSet(TOKNAME,t);await idbSet(TOKNAME,t)}
+    history.replaceState(null,"",location.pathname+location.search);
+  }
   token=lsGet(TOKNAME)||await idbGet(TOKNAME);
   if(!window.crypto?.subtle){state("Deze browser kan niet versleutelen. Open de pagina in een andere browser.",true);return}
   if(!token)return showSetup();
