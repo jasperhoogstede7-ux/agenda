@@ -70,6 +70,9 @@ input[type=text],input[type=date],textarea{font:inherit;font-size:16px;color:var
 textarea{min-height:100px;resize:none;overflow:hidden;line-height:1.45}
 input:focus-visible,button:focus-visible,textarea:focus-visible,[role=button]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .fr{display:grid;grid-template-columns:minmax(0,1fr) 10.5em;gap:8px}
+.snel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.snel button{min-height:40px;padding:0 14px;font-size:14px;font-weight:500;border-radius:20px;background:var(--soft);color:var(--ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.snel button.on{background:var(--ink);color:var(--bg)}
 .chkl{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin:10px 0 0;min-height:32px}
 .chkl input{width:20px;height:20px;accent-color:var(--blue)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -223,6 +226,7 @@ summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:f
               <input type="date" id="in-tdatum" aria-label="Datum (niet verplicht)">
               <button type="submit">Toevoegen</button>
             </div>
+            <div class="snel" data-voor="in-tdatum"><button type="button" data-snel="0">Vandaag</button><button type="button" data-snel="1">Morgen</button><button type="button" data-snel="w">Volgende week</button><button type="button" data-snel="x" class="on">Geen datum</button></div>
           </div>
         </form>
         <ul id="l-taken"></ul>
@@ -239,6 +243,7 @@ summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:f
       <div id="qr-wrap" hidden><p>Scan deze code met de camera van je telefoon. Daarmee krijgt je telefoon alles wat hij nodig heeft, ook zonder cijfercode. Zet de pagina daarna op je beginscherm.</p><div id="qr"></div></div>
     </details>
   </main>
+  <div id="kb" aria-hidden="true"></div>
 </div>
 
 <div class="toast" id="toast" hidden role="status"><span id="toast-t"></span><button type="button" id="toast-b">Ongedaan maken</button></div>
@@ -315,7 +320,7 @@ function detail(x,t){
 
 function taakCard(x){
   const id=esc(x.id),d=parse(x.datum),t=vandaag();
-  if(editId===x.id)return '<li class="cd"><form class="ef" data-edit="t" data-id="'+id+'" autocomplete="off"><div class="fr"><input type="text" id="e-'+id+'" value="'+esc(x.titel)+'" aria-label="Taak" maxlength="200"><input type="date" id="ed-'+id+'" value="'+esc(x.datum||"")+'" aria-label="Datum (niet verplicht)"></div><div class="btns"><button type="submit">Opslaan</button><button type="button" class="ghost" data-act="cancel">Annuleer</button></div></form></li>';
+  if(editId===x.id)return '<li class="cd"><form class="ef" data-edit="t" data-id="'+id+'" autocomplete="off"><div class="fr"><input type="text" id="e-'+id+'" value="'+esc(x.titel)+'" aria-label="Taak" maxlength="200"><input type="date" id="ed-'+id+'" value="'+esc(x.datum||"")+'" aria-label="Datum (niet verplicht)"></div>'+snel("ed-"+id,x.datum)+'<div class="btns"><button type="submit">Opslaan</button><button type="button" class="ghost" data-act="cancel">Annuleer</button></div></form></li>';
   const meta=[];let pill="";
   if(d){const n=dagen(t,d);
     if(x.klaar)meta.push(esc(fmt(d)));
@@ -326,6 +331,26 @@ function taakCard(x){
   const isOpen=openId===x.id;
   return '<li class="cd'+(x.klaar?" done":"")+'"><button type="button" class="bx'+(x.klaar?" on":"")+'" data-act="toggle" data-id="'+id+'" aria-label="'+(x.klaar?"Weer openzetten":"Afvinken")+': '+esc(x.titel)+'"></button><div class="cb" role="button" tabindex="0" aria-expanded="'+isOpen+'" data-act="open" data-id="'+id+'"><div class="t">'+esc(x.titel)+'</div>'+(meta.length?'<div class="m">'+meta.join(" · ")+'</div>':"")+'</div>'+pill+(isOpen?descPart(x):"")+'</li>';
 }
+// snelknoppen onder een datumveld van een taak
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function snelDatum(k){
+  const t=vandaag();if(k==="x")return "";
+  if(k==="w")t.setDate(t.getDate()+((8-t.getDay())%7||7));else t.setDate(t.getDate()+(+k));
+  return iso(t);
+}
+function snel(voor,waarde){
+  const v=waarde||"";
+  return '<div class="snel" data-voor="'+voor+'">'+[["0","Vandaag"],["1","Morgen"],["w","Volgende week"],["x","Geen datum"]].map(([k,l])=>'<button type="button" data-snel="'+k+'"'+(snelDatum(k)===v?' class="on"':'')+'>'+l+'</button>').join("")+'</div>';
+}
+function markSnel(box){const inp=$(box.dataset.voor);if(!inp)return;box.querySelectorAll("[data-snel]").forEach(b=>b.classList.toggle("on",snelDatum(b.dataset.snel)===inp.value))}
+document.addEventListener("mousedown",e=>{if(e.target.closest("[data-snel]"))e.preventDefault()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-snel]");if(!b)return;
+  const box=b.closest(".snel"),inp=box&&$(box.dataset.voor);if(!inp)return;
+  inp.value=snelDatum(b.dataset.snel);markSnel(box);
+  const f=box.closest(".addt");if(f)f.classList.add("has");
+});
+for(const ev of ["input","change"])document.addEventListener(ev,e=>{if(e.target.matches&&e.target.matches("input[type=date]")){const box=document.querySelector('.snel[data-voor="'+CSS.escape(e.target.id)+'"]');if(box)markSnel(box)}});
 function descPart(x){
   const id=esc(x.id);
   const extra='<button type="button" class="ghost" data-act="edit" data-id="'+id+'">Titel of datum wijzigen</button><button type="button" class="ghost red" data-act="del" data-kind="t" data-id="'+id+'">Verwijder</button>';
@@ -335,14 +360,28 @@ function descPart(x){
 }
 const bezig=()=>!!editId||!!document.querySelector(".dform");
 function groei(ta){ta.style.height="auto";ta.style.height=(ta.scrollHeight+4)+"px"}
-function toonKaart(){
+const fijn=()=>matchMedia("(hover:hover) and (pointer:fine)").matches;
+// het tekstvak waarin nu getypt wordt (dan staat op de telefoon het toetsenbord open)
+function typVak(){const a=document.activeElement;return a&&a.matches&&a.matches("#pages input[type=text],#pages textarea")?a:null}
+// wat in beeld moet: het formulier waarin je typt, anders het wijzigformulier, anders de geopende taak
+function doelEl(){
+  const a=typVak();if(a)return a.closest("form")||a;
+  if(editId){const f=document.querySelector('form[data-edit][data-id="'+CSS.escape(editId)+'"]');if(f)return f}
   const cb=openId&&document.querySelector('.cb[data-id="'+CSS.escape(openId)+'"]');
-  const li=cb&&cb.closest("li");if(!li)return;
-  const doel=li.querySelector(".dform")||li;
+  return cb&&cb.closest("li");
+}
+// lege ruimte onderaan zo hoog als het toetsenbord, zodat ook de onderste taak erboven kan komen
+function kbRuimte(){
+  const vv=window.visualViewport,kb=vv&&typVak()?Math.max(0,Math.round($("scr").clientHeight-vv.height)):0;
+  $("kb").style.height=kb+"px";
+}
+function toonKaart(){
+  kbRuimte();
+  const doel=doelEl();if(!doel)return;
   const sc=$("scr"),vv=window.visualViewport,top0=vv?vv.offsetTop:0,h=vv?Math.min(vv.height,sc.clientHeight):sc.clientHeight;
   const r=doel.getBoundingClientRect(),rt=r.top-top0,rb=r.bottom-top0;
   let d=0;
-  if(r.height>h-32)d=doel===li?rt-16:rb-(h-16);
+  if(r.height>h-32)d=doel.matches("li")?rt-16:rb-(h-16);
   else if(rb>h-16)d=rb-(h-16);
   else if(rt<16)d=rt-16;
   if(Math.abs(d)>2)sc.scrollTo({top:Math.max(0,sc.scrollTop+d),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
@@ -353,8 +392,8 @@ function focusTa(){
   setTimeout(toonKaart,30);
   if(ta)setTimeout(toonKaart,450);
 }
-const typt=()=>document.activeElement&&document.activeElement.matches&&document.activeElement.matches(".dform textarea");
-if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(typt())toonKaart()});
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(typVak())toonKaart();else kbRuimte()});
+document.addEventListener("focusin",()=>{if(typVak()){setTimeout(toonKaart,30);setTimeout(toonKaart,450)}});
 document.addEventListener("input",e=>{if(e.target.matches&&e.target.matches(".dform textarea")){groei(e.target);toonKaart()}});
 
 const col=k=>k==="t"?"taken":"datums";
@@ -454,7 +493,7 @@ $("f-taak").addEventListener("submit",e=>{
   e.preventDefault();const v=$("in-taak").value.trim();if(!v){$("in-taak").focus();return}
   const o={id:newId(),titel:v,klaar:false,gemaakt:Date.now()};
   const d=$("in-tdatum").value;if(parse(d))o.datum=d;
-  setLocal("t",o);save("t",o);$("in-taak").value="";$("in-tdatum").value="";$("f-taak").classList.remove("has");render();$("in-taak").focus();
+  setLocal("t",o);save("t",o);$("in-taak").value="";$("in-tdatum").value="";markSnel(document.querySelector('.snel[data-voor="in-tdatum"]'));$("f-taak").classList.remove("has");render();$("in-taak").focus();
 });
 $("p-add").addEventListener("submit",e=>{
   e.preventDefault();const v=$("in-dtitel").value.trim(),d=$("in-datum").value;
@@ -470,9 +509,9 @@ document.addEventListener("click",e=>{
   if(act==="toggle"){const x=taken.find(t=>t.id===id);if(!x)return;const o={...x,klaar:!x.klaar,klaarOp:!x.klaar?Date.now():null};setLocal("t",o);save("t",o);render()}
   else if(act==="sel"){selD=selD===id?null:id;editId=null;render();if(selD)$("p-det").scrollIntoView({block:"nearest",behavior:"smooth"})}
   else if(act==="desel"){selD=null;editId=null;render()}
-  else if(act==="edit"){editId=id;render();const inp=$("e-"+id);if(inp){inp.focus();inp.select()}}
+  else if(act==="edit"){editId=id;render();const inp=$("e-"+id);if(inp&&fijn()){inp.focus();inp.select()}else setTimeout(toonKaart,30)}
   else if(act==="cancel"){editId=null;render()}
-  else if(act==="open"){if(openId===id){openId=null;descEdit=false}else{openId=id;const x=taken.find(t=>t.id===id);descEdit=!!(x&&!x.beschrijving&&matchMedia("(hover:hover) and (pointer:fine)").matches);editId=null}render();focusTa()}
+  else if(act==="open"){if(openId===id){openId=null;descEdit=false}else{openId=id;const x=taken.find(t=>t.id===id);descEdit=!!(x&&!x.beschrijving&&fijn());editId=null}render();focusTa()}
   else if(act==="desc-edit"){descEdit=true;render();focusTa()}
   else if(act==="close"){openId=null;descEdit=false;render()}
   else if(act==="del"){
