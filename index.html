@@ -306,7 +306,7 @@ function detail(x,t){
   const id=esc(x.id),n=dagen(t,x._d);
   if(editId===x.id)return '<form data-edit="d" data-id="'+id+'" autocomplete="off"><h3>Datum wijzigen</h3><div class="fr" style="margin-top:10px"><input type="text" id="e-'+id+'" value="'+esc(x.titel)+'" aria-label="Titel" maxlength="200"><input type="date" id="ed-'+id+'" value="'+esc(x.datum)+'" aria-label="Datum"></div><label class="chkl"><input type="checkbox" id="ej-'+id+'"'+(x.jaarlijks?" checked":"")+'> Elk jaar</label><div class="btns"><button type="submit">Opslaan</button><button type="button" class="ghost" data-act="cancel">Annuleer</button></div></form>';
   const info=[fmtL(x._d),nog(n),x.jaarlijks?"elk jaar":"",x.bron==="vault"?"uit je second brain":""].filter(Boolean).join(" · ");
-  return '<h3>'+esc(x.titel)+'</h3><p>'+esc(info)+'</p><div class="btns"><button type="button" data-act="edit" data-id="'+id+'">Wijzig</button><button type="button" class="ghost red" data-act="del" data-kind="d" data-id="'+id+'">Verwijder</button><button type="button" class="ghost" data-act="desel">Sluiten</button></div>';
+  return '<h3>'+esc(x.titel)+'</h3><p>'+esc(info)+'</p><div class="btns"><button type="button" data-act="edit" data-id="'+id+'">Wijzig</button><button type="button" class="ghost red" data-act="del" data-kind="d" data-id="'+id+'">Verwijder</button></div>';
 }
 
 function taakCard(x){
@@ -325,8 +325,8 @@ function taakCard(x){
 function descPart(x){
   const id=esc(x.id);
   const extra='<button type="button" class="ghost" data-act="edit" data-id="'+id+'">Titel of datum wijzigen</button><button type="button" class="ghost red" data-act="del" data-kind="t" data-id="'+id+'">Verwijder</button>';
-  if(descEdit||!x.beschrijving)return '<div class="dp"><form class="dform" data-desc="'+id+'"><textarea id="ta-'+id+'" maxlength="4000" placeholder="Schrijf hier een beschrijving" aria-label="Beschrijving">'+esc(x.beschrijving||"")+'</textarea><div class="btns"><button type="submit">Opslaan</button><button type="button" class="ghost" data-act="close">Sluiten</button>'+extra+'</div></form></div>';
-  return '<div class="dp"><p class="dtext">'+esc(x.beschrijving)+'</p><div class="btns"><button type="button" data-act="desc-edit" data-id="'+id+'">Beschrijving wijzigen</button><button type="button" class="ghost" data-act="close">Sluiten</button>'+extra+'</div></div>';
+  if(descEdit||!x.beschrijving)return '<div class="dp"><form class="dform" data-desc="'+id+'"><textarea id="ta-'+id+'" maxlength="4000" placeholder="Schrijf hier een beschrijving" aria-label="Beschrijving">'+esc(x.beschrijving||"")+'</textarea><div class="btns"><button type="submit">Opslaan</button>'+extra+'</div></form></div>';
+  return '<div class="dp"><p class="dtext">'+esc(x.beschrijving)+'</p><div class="btns"><button type="button" data-act="desc-edit" data-id="'+id+'">Beschrijving wijzigen</button>'+extra+'</div></div>';
 }
 const bezig=()=>!!editId||!!document.querySelector(".dform");
 function groei(ta){ta.style.height="auto";ta.style.height=(ta.scrollHeight+4)+"px"}
