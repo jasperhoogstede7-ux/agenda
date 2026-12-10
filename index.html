@@ -174,6 +174,7 @@ summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:f
           <button type="button" data-k="ok" class="ok" id="k-ok" aria-label="Volgende">✓</button><button type="button" data-k="0">0</button><button type="button" data-k="del" class="del" aria-label="Wis laatste cijfer">⌫</button>
         </div>
         <p class="state err" id="lock-err"></p>
+        <p style="text-align:center;margin:8px 0 0"><button type="button" class="ghost" id="b-plak">Sleutel plakken in plaats van code</button></p>
         <p class="warn" id="lock-warn" hidden>Onthoud deze code goed of zet hem ergens veilig. Ben je hem kwijt, dan kan niemand je lijst terughalen, ook Claude niet.</p>
       </div>
     </section>
@@ -514,7 +515,7 @@ function dots(){
 function lockText(){
   const t={unlock:["Ontgrendel je agenda","Dit apparaat is nog niet gekoppeld. Tik je cijfercode in, of koppel het met de QR-code op je laptop."],new1:["Kies een cijfercode","Kies minstens 4 cijfers en tik op ✓. Met deze code wordt alles wat je invult versleuteld."],new2:["Typ de code nog een keer","Zo weten we zeker dat je hem goed hebt."]}[stage];
   $("h-lock").textContent=t[0];$("lock-uitleg").textContent=t[1];
-  $("k-ok").hidden=stage==="unlock";$("lock-warn").hidden=stage==="unlock";
+  $("k-ok").hidden=stage==="unlock";$("lock-warn").hidden=stage==="unlock";$("b-plak").hidden=stage!=="unlock";
 }
 function showLock(vroeg){
   $("lock").hidden=false;$("setup").hidden=true;$("pages").hidden=true;$("inst").hidden=true;state("");
@@ -613,6 +614,7 @@ $("b-qr").addEventListener("click",()=>{
   const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";sc.onload=go;sc.onerror=()=>{$("qr").textContent="De QR-code kon niet geladen worden."};document.head.appendChild(sc);
   });
 });
+$("b-plak").addEventListener("click",()=>{showSetup();$("in-token").focus()});
 $("b-copy").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(await koppelcode());toast("Sleutel gekopieerd",null)}catch(e){toast("Kopiëren lukte niet",null)}
 });
