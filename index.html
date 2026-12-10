@@ -329,7 +329,8 @@ function taakCard(x){
 function descPart(x){
   const id=esc(x.id);
   const extra='<button type="button" class="ghost" data-act="edit" data-id="'+id+'">Titel of datum wijzigen</button><button type="button" class="ghost red" data-act="del" data-kind="t" data-id="'+id+'">Verwijder</button>';
-  if(descEdit||!x.beschrijving)return '<div class="dp"><form class="dform" data-desc="'+id+'"><textarea id="ta-'+id+'" maxlength="4000" placeholder="Schrijf hier een beschrijving" aria-label="Beschrijving">'+esc(x.beschrijving||"")+'</textarea><div class="btns"><button type="submit">Opslaan</button>'+extra+'</div></form></div>';
+  if(!descEdit&&!x.beschrijving)return '<div class="dp"><div class="btns" style="margin-top:0"><button type="button" data-act="desc-edit" data-id="'+id+'">Beschrijving toevoegen</button>'+extra+'</div></div>';
+  if(descEdit)return '<div class="dp"><form class="dform" data-desc="'+id+'"><textarea id="ta-'+id+'" maxlength="4000" placeholder="Schrijf hier een beschrijving" aria-label="Beschrijving">'+esc(x.beschrijving||"")+'</textarea><div class="btns"><button type="submit">Opslaan</button>'+extra+'</div></form></div>';
   return '<div class="dp"><p class="dtext">'+esc(x.beschrijving)+'</p><div class="btns"><button type="button" data-act="desc-edit" data-id="'+id+'">Beschrijving wijzigen</button>'+extra+'</div></div>';
 }
 const bezig=()=>!!editId||!!document.querySelector(".dform");
